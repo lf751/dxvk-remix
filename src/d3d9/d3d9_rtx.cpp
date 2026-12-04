@@ -843,11 +843,28 @@ namespace dxvk {
     static_assert(sizeof(drawKey) == 56, "no implicit padding");
 
     key = XXH3_64bits_withSeed(&drawKey, sizeof(drawKey), key);
-    const uint32_t hasColor0 = geoData.color0Buffer.defined() ? 1u : 0u;
-    key = XXH3_64bits_withSeed(&hasColor0, sizeof(hasColor0), key);
+    const uint32_t hashColor0 = shouldHashVertexColor(geoData) ? 1u : 0u;
+    key = XXH3_64bits_withSeed(&hashColor0, sizeof(hashColor0), key);
 
     // 0 is the sentinel for "not eligible", so never hand it back as a real key.
     return key == 0 ? 1 : key;
+  }
+
+  bool D3D9Rtx::shouldHashVertexColor(const RasterGeometry& geoData) const {
+    if (!geoData.color0Buffer.defined()) {
+      return false;
+    }
+    if (RtxOptions::geometryHashGenerationRule().test(HashComponents::VertexColor)) {
+      return true;
+    }
+    // Only hash vertex color on unlit dynamic particle/blended draws (no vertex normals)
+    // where color0 drives live visual animation (e.g. blinking flares, pulsing wires).
+    // Lit 3D meshes (including dynamic CPU-skinned foliage with FVF normals) carry
+    // per-instance baked lighting in color0; hashing it breaks BLAS & OMM sharing.
+    return m_activeDrawCallState.dynamicSource &&
+           !geoData.normalBuffer.defined() &&
+           (m_activeDrawCallState.categories.test(InstanceCategories::Particle) ||
+            d3d9State().renderStates[D3DRS_ALPHABLENDENABLE] != FALSE);
   }
 
   PrepareDrawFlags D3D9Rtx::internalPrepareDraw(const IndexContext& indexContext, const VertexContext vertexContext[caps::MaxStreams], const DrawContext& drawContext) {

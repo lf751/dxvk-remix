@@ -187,7 +187,8 @@ namespace dxvk {
       vertexRegions[VertexRegions::Texcoord].ref->incRef();
     }
 
-    if (getVertexRegion(geoData.color0Buffer, vertexCount, vertexRegions[VertexRegions::Color0])) {
+    if (shouldHashVertexColor(geoData) &&
+        getVertexRegion(geoData.color0Buffer, vertexCount, vertexRegions[VertexRegions::Color0])) {
       vertexRegions[VertexRegions::Color0].ref->acquire(DxvkAccess::Read);
       vertexRegions[VertexRegions::Color0].ref->incRef();
     }

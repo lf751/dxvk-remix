@@ -64,7 +64,9 @@ namespace dxvk {
         m_decomposed = true;
       }
       // Extreme shearing and degenerate fields of view are no camera.
-      if (std::abs(m_params.shearX) > 0.01f || !(m_params.fov >= kFovToleranceRadians)) {
+      // Allow legitimate off-center perspective frustums (e.g. side-panel info views with shifted
+      // projection center, |shearX| ~ 0.25-0.5 rad) while rejecting degenerate shear and NaN.
+      if (!(std::abs(m_params.shearX) <= 0.75f) || !(m_params.fov >= kFovToleranceRadians)) {
         if (log) {
           ONCE(Logger::warn("[RTX] CameraManager: rejected an invalid camera"));
         }

@@ -470,6 +470,8 @@ namespace dxvk {
 
     Future<AxisAlignedBoundingBox> computeAxisAlignedBoundingBox(const RasterGeometry& geoData);
 
+    bool shouldHashVertexColor(const RasterGeometry& geoData) const;
+
     // `memoizationKey` identifies the complete set of inputs this hash is derived from. Pass 0 to
     // force a full re-hash (the behaviour before memoization existed).
     Future<GeometryHashes> computeHash(RasterGeometry& geoData, const uint32_t maxIndexValue, const XXH64_hash_t memoizationKey);
